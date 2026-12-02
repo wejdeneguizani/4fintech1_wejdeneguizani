@@ -21,6 +21,22 @@ pipeline {
                 always { junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml' }
             }
         }
+        stage('SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh 'mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -DskipTests'
+                    }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
         stage('Archive') {
             steps { archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true }
         }
